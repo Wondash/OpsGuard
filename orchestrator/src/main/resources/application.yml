@@ -1,0 +1,82 @@
+# OpsGuard Orchestrator 编排服务配置
+server:
+  port: 8081
+
+spring:
+  application:
+    name: opsguard-orchestrator
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: 127.0.0.1:8848
+        namespace: public
+  # ===== 数据源：本机 MySQL 8（root/123456），库 opsguard =====
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/opsguard?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: "123456"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  # 启动时执行建表脚本（幂等：IF NOT EXISTS）
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  # ===== Redis：工单查询缓存（本机 6379）=====
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      timeout: 3s
+  # ===== Kafka：告警事件流消费（本机 9092）=====
+  kafka:
+    bootstrap-servers: 127.0.0.1:9092
+    consumer:
+      group-id: opsguard-orchestrator
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.opsguard.core.model"
+        spring.json.value.default.type: "com.opsguard.core.model.AlertEvent"
+  # ===== Spring AI：DeepSeek v4 Flash（OpenAI 兼容端点）=====
+  # 默认关闭（spring.ai.openai.enabled=false + app.agent.llm-enabled=false），走规则引擎兜底；
+  # 开启后由 AI 驱动感知/处置（真正业务），需 DEEPSEEK_API_KEY 环境变量。
+  # key 默认占位（sk-dummy）+ 排除非 Chat 自动配置，确保默认不接入也能正常启动。
+  ai:
+    openai:
+      enabled: false          # false=走规则引擎兜底；true=接入 LLM
+      base-url: https://api.deepseek.com
+      api-key: ${DEEPSEEK_API_KEY:sk-dummy}
+      chat:
+        options:
+          model: deepseek-v4-flash
+          temperature: 0.2
+  # 排除非 Chat 的 OpenAi 自动配置（音频/图片/嵌入/审核），避免未配 key 启动失败；
+  # 仅保留 Chat，供"开启 LLM"时使用。
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
+
+# 自定义 Agent 开关（与 spring.ai.openai.enabled 联动；也可独立控制是否用 LLM 推理）
+app:
+  agent:
+    llm-enabled: false         # false=规则引擎兜底；true=调用 DeepSeek 推理
+  security:
+    enabled: false             # false=关闭鉴权（所有接口直接可访问）；true=启用 JWT 鉴权
+    jwt-secret: ${OPSGUARD_JWT_SECRET:opsguard-demo-secret-key-please-change-in-prod-0123456789}
+    jwt-expire-ms: 3600000     # token 有效期 1 小时
+
+# MyBatis：mapper XML 位置
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.opsguard.core.model
+
+logging:
+  level:
+    com.opsguard: INFO
+    org.springframework.ai: WARN

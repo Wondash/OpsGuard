@@ -1,0 +1,18 @@
+# OpsGuard 告警模拟器配置
+server:
+  port: 8101
+
+spring:
+  application:
+    name: opsguard-alert-simulator
+  # ===== Kafka：告警事件流 Producer =====
+  kafka:
+    bootstrap-servers: 127.0.0.1:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+# 自定义：模拟器推送频率
+alert-simulator:
+  # 定时推送间隔（毫秒）
+  push-interval-ms: 8000

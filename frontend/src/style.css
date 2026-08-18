@@ -1,0 +1,20 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  height: 100%;
+}
+
+body {
+  font-family: 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #0b1e2d;
+  color: #d7e4ee;
+}
+
+/* 暗色大屏背景 */
+#app {
+  background: radial-gradient(ellipse at top, #123046 0%, #0b1e2d 55%, #07141f 100%);
+}

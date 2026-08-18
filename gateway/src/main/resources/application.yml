@@ -1,0 +1,30 @@
+# OpsGuard Gateway 网关配置
+server:
+  port: 8080
+
+spring:
+  application:
+    name: opsguard-gateway
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: 127.0.0.1:8848
+    gateway:
+      routes:
+        # 告警编排接口 -> orchestrator（直连；生产可改 lb:// 经 Nacos 服务发现）
+        - id: opsguard-orchestrator
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/alerts/**
+        # 知识库接口 -> knowledge
+        - id: opsguard-knowledge
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/knowledge/**
+
+# 打印网关日志便于观察请求转发
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.opsguard: INFO

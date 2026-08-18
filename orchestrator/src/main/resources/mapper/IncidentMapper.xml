@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  IncidentMapper 的 XML 实现。
+  策略：宽表 + payload(LONGTEXT JSON) 双写。payload 以完整 IncidentRecord 无损存储，
+  宽表列（service_name/status/event_timestamp）仅用于 SQL 过滤、排序与审计展示。
+-->
+<mapper namespace="com.opsguard.orchestrator.repository.IncidentMapper">
+
+    <!-- 新增工单：写宽表列 + payload。再次保存同一工单(id 冲突)时刷新宽表列 + payload -->
+    <insert id="insert">
+        INSERT INTO incident_record
+            (id, monitor_id, service_name, raw_message, metric_name, metric_value,
+             metric_threshold, event_timestamp, tags,
+             classification_type, classification_severity, classification_reason,
+             advice_text, advice_runbooks, advice_need_approval,
+             report, status, payload)
+        VALUES
+            (#{m.id}, #{m.monitorId}, #{serviceName}, #{m.rawMessage}, #{m.metricName}, #{m.metricValue},
+             #{m.metricThreshold}, #{eventTime}, #{m.tags},
+             #{m.classificationType}, #{m.classificationSeverity}, #{m.classificationReason},
+             #{m.adviceText}, #{m.adviceRunbooks}, #{m.adviceNeedApproval},
+             #{m.report}, #{status}, #{payload})
+        ON DUPLICATE KEY UPDATE
+            monitor_id = VALUES(monitor_id),
+            service_name = VALUES(service_name),
+            classification_type = VALUES(classification_type),
+            classification_severity = VALUES(classification_severity),
+            classification_reason = VALUES(classification_reason),
+            advice_text = VALUES(advice_text),
+            advice_runbooks = VALUES(advice_runbooks),
+            advice_need_approval = VALUES(advice_need_approval),
+            report = VALUES(report),
+            status = VALUES(status),
+            payload = VALUES(payload)
+    </insert>
+
+    <!-- 更新工单状态与 payload（闭环每个阶段推进后刷新） -->
+    <update id="update">
+        UPDATE incident_record
+        SET payload = #{payload}, status = #{status}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

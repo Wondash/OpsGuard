@@ -1,0 +1,31 @@
+# ===== Maven / Java =====
+target/
+*.class
+*.jar
+!dev-launcher/target/
+.mvn/wrapper/maven-wrapper.jar
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# ===== 本地运行时产物 =====
+# Nacos 服务端解压目录（运行时组件，不入库）
+.runtime/
+# 服务日志
+logs/
+# 本地临时
+*.log
+*.pid
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== 其它 =====
+*.p12
+*.jks

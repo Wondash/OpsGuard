@@ -1,0 +1,33 @@
+# OpsGuard 知识库/数据层服务配置
+server:
+  port: 8082
+
+spring:
+  application:
+    name: opsguard-knowledge
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: 127.0.0.1:8848
+  # ===== 数据源：本机 MySQL 8（root/123456），库 opsguard =====
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/opsguard?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: "123456"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  # 建表 + 种子数据（幂等，可重复启动）
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+
+# MyBatis：mapper XML 位置
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.opsguard.knowledge.model
+
+logging:
+  level:
+    com.opsguard: INFO
